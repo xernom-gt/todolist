@@ -7,6 +7,11 @@ import (
 	"syscall"
 
 	"application/config"
+	"application/handler"
+	"application/middleware"
+	"application/repository"
+	"application/router"
+	"application/service"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/joho/godotenv"
@@ -23,7 +28,15 @@ func main() {
 
 	config.ConnectDatabase()
 
+	todoRepo := repository.NewTodoRepository(config.DB)
+	todoService := service.NewTodoService(todoRepo)
+	todoHandler := handler.NewTodoHandler(todoService)
+
 	app := fiber.New()
+
+	middleware.SetupMiddleware(app)
+
+	router.SetupRouter(app,todoHandler)
 
 	app.Get("/", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
@@ -50,5 +63,6 @@ func main() {
 	}
 
 	log.Println("Server berhasil shutdown dengan bersih!")
+	app.Shutdown()
 
 }
